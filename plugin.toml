@@ -1,0 +1,39 @@
+id = "sengitwang.git-lens"
+name = "Git Lens"
+version = "0.1.9"
+description = "Git blame at a glance in every file: every line gets an end-of-line annotation showing the author, relative time and commit subject of its last change, hover cards with the full commit details, one-click copy of the current line's blame or commit hash, and a status bar branch indicator. Powered by the IDE's built-in git integration, with a git CLI fallback that also works when the workspace is a folder of independent repositories. Works in every language; toggle it off anytime."
+authors = ["sengitwang"]
+license = "MIT"
+homepage = "https://github.com/sengitwang"
+change-notes = """0.1.9: real-time cursor following via the caret-moved event (one event per caret change, ~100 ms cadence) instead of action-performed, which only fired for registered editor actions. 0.1.8 made event handling cheaper (no status refresh per cursor event, document text cache). 0.1.6 switched to official .oiplugin installation, which fixed event delivery."""
+categories = ["vcs", "tools"]
+icon = "icon.svg"
+engines.openidea = "^1.14"
+wasm = "dist/plugin.wasm"
+activation = ["on-language:*", "on-event:caret-moved"]
+
+[capabilities]
+required = ["vcs.read", "editor.read", "project.read", "events"]
+optional = ["clipboard", "process:git", "events.input"]
+
+[[contributes.providers]]
+kinds = ["hover"]
+languages = ["*"]
+
+[[contributes.commands]]
+id = "toggle"
+title = "Git Lens: Toggle Blame Annotations"
+category = "Git Lens"
+when = "editorFocus"
+
+[[contributes.commands]]
+id = "copy-blame"
+title = "Git Lens: Copy Blame for Current Line"
+category = "Git Lens"
+when = "editorFocus"
+
+[[contributes.commands]]
+id = "copy-hash"
+title = "Git Lens: Copy Commit Hash for Current Line"
+category = "Git Lens"
+when = "editorFocus"
