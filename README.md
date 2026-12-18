@@ -9,7 +9,7 @@
 ### 行尾 blame 标注（悬停模式，editor decorations）
 
 - **光标/鼠标点到哪一行，那一行行尾**就以灰色小字显示标注：`sengitwang · 3 天前 · 修复登录崩溃`，同时弹出该行的提交卡片——一次只标一行，不干扰阅读
-- 点击、方向键移动光标，标注**实时跟着光标移动**（编辑器动作驱动）；切换文件自动跟随；正在编辑的行会随 blame 变化自动刷新
+- 移动光标，标注**实时跟着光标移动**：主通道是 IDE 的 `caret-moved` 事件（光标一动即投递，~100ms 级）；编辑器动作（点击等）经 `action-performed` 事件作为后备通道；切换文件自动跟随；正在编辑的行会随 blame 变化自动刷新
 - 悬停标注 / 卡片显示：短 hash · 作者 · 相对时间 · 完整备注
 - 未提交的行显示 `未提交的更改` / `Uncommitted changes`
 - 时间为中文本地化格式（刚刚 / N 分钟前 / N 小时前 / N 天前 / N 周前 / N 个月前 / N 年前），跟随 IDE 界面语言
@@ -44,6 +44,22 @@
 很多项目的工作区根目录本身不是 git 仓库，而是一堆独立仓库的父文件夹（例如微服务 monorepo checkout：`services/adapter`、`services/work`……各自 `.git`）。IDE 内置的 git 集成按「项目根」找仓库，这种布局下拿不到 blame。Git Lens 会自动回退：从**文件所在目录**运行 `git blame --porcelain`（仓库发现沿目录向上找到子仓库），编辑器文本经 stdin 传入，未保存的修改同样归属为「未提交的更改」；状态栏也会显示**光标所在文件所属仓库**的分支。
 
 该回退需要可选权限 `process:git`（运行 git 命令），首次触发时 IDE 会询问是否批准；不授权则保持安静的「无标注」降级，其余功能不受影响。
+
+## 能力声明（capabilities）
+
+| 能力 | 必需/可选 | 用途 |
+| --- | --- | --- |
+| `vcs.read` | 必需 | 读取 IDE 内置 git 集成的 blame / 分支状态 |
+| `editor.read` | 必需 | 读取当前文件路径、文本与光标位置 |
+| `project.read` | 必需 | 读取文件文本（多仓库回退路径的 stdin 输入） |
+| `events` | 必需 | 订阅 `vcs-changed` / `file-opened` / `editor-focused` / `caret-moved` / `document-changed` |
+| `events.input` | 可选 | 订阅 `action-performed`（编辑器动作）事件，作为光标跟随的后备通道 |
+| `process:git` | 可选 | 多仓库工作区下运行本地 `git blame --porcelain` / `git rev-parse`（只读） |
+| `clipboard` | 可选 | 仅两个复制命令使用 |
+
+### 关于 `events.input`
+
+`action-performed` 事件只在编辑器动作（点击、移动光标等）发生时把**动作的标识**告知插件，让行尾标注跟到光标所在行。插件**不读取也不记录具体按键内容**（事件不含键值/文本），不做任何上传；不授权此能力时标注仍然工作——`caret-moved` 主通道与悬停卡片都只依赖基础的 `events` 能力，仅后备跟随可能不及时。
 
 ## 隐私与性能
 
